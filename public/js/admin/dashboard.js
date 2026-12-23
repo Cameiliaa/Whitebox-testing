@@ -1,8 +1,12 @@
 // ==================== ADMIN DASHBOARD TAB & MANAGEMENT ====================
 function switchAdminTab(tabName) {
+  if (tabName === 'owner' && AppState.adminRole !== 'OWNER') {
+    AppState.adminTab = 'bookings';
+    return;
+  }
   AppState.adminTab = tabName;
 
-  const tabs = ['bookings', 'courts', 'products', 'facilities', 'tournaments', 'participants'];
+  const tabs = ['bookings', 'courts', 'products', 'facilities', 'tournaments', 'participants', 'owner'];
   tabs.forEach(t => {
     const btn = document.getElementById(`admin-tab-${t}-btn`);
     const mobBtn = document.getElementById(`admin-mob-${t}-btn`);
@@ -37,6 +41,7 @@ function switchAdminTab(tabName) {
 
   if (tabName === 'tournaments' && typeof renderAdminTournaments === 'function') renderAdminTournaments();
   if (tabName === 'participants' && typeof renderAdminParticipants === 'function') renderAdminParticipants();
+  if (tabName === 'owner' && typeof renderOwnerManagement === 'function') renderOwnerManagement();
   lucide.createIcons();
 }
 
@@ -44,7 +49,7 @@ function renderAdminDashboard() {
   // 1. Metric calculations
   const totalRev = AppState.adminBookings
     .filter(b => b.status === 'LUNAS' || b.status === 'Disetujui')
-    .reduce((sum, b) => sum + b.total, 3450000);
+    .reduce((sum, b) => sum + b.total, 0);
   document.getElementById('admin-metric-revenue').innerText = formatRp(totalRev);
 
   const pendingCount = AppState.adminBookings.filter(b => b.status === 'Menunggu Verifikasi').length;

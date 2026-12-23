@@ -16,6 +16,14 @@ test('tournament API persists registrations and protects administration', async 
   const salt = 'b'.repeat(32);
   const app = express();
   const sentMail = [];
+  let failNextAdminMail = false;
+  const sendAdminMail = async message => {
+    if (failNextAdminMail) {
+      failNextAdminMail = false;
+      throw new Error('SMTP unavailable');
+    }
+    sentMail.push(message);
+  };
   const customerApi = createCustomerApi({
     root: process.cwd(),
     databasePath,
@@ -25,14 +33,18 @@ test('tournament API persists registrations and protects administration', async 
   app.use('/api/admin', createAdminAuth({
     root: process.cwd(),
     databasePath,
-    sendMail: async message => sentMail.push(message),
+    sendMail: sendAdminMail,
     credentials: {
       ADMIN_USERNAME: 'test-admin',
       ADMIN_PASSWORD_HASH: `${salt}:${scryptSync('test-password-123', salt, 64).toString('hex')}`
     }
   }));
   app.use('/api/account', customerApi);
-  app.use('/api/tournaments', createPublicTournamentApi({ databasePath, getUser: customerApi.getUser }));
+  app.use('/api/tournaments', createPublicTournamentApi({
+    databasePath,
+    getUser: customerApi.getUser,
+    deliverEmail: async message => sentMail.push(message)
+  }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -189,23 +201,40 @@ test('tournament API persists registrations and protects administration', async 
     const registered = await registrationResponse.json();
     assert.equal(registered.paymentStatus, 'Menunggu Verifikasi');
     assert.equal(registered.registrationStatus, 'Menunggu Konfirmasi');
+    assert.equal(registered.emailSent, true);
+    assert.equal(sentMail.at(-1).to, 'ayu@example.id');
+    assert.match(sentMail.at(-1).subject, /Pendaftaran turnamen diterima/);
+    assert.match(sentMail.at(-1).text, new RegExp(registered.code));
 
+    const bookingPayload = {
+      name: 'Ayu Pratama',
+      phone: '081234567890',
+      email: 'ayu@example.id',
+      details: 'Court 1 · 08:00–09:00',
+      courtSlots: [{ courtId: 'court-1', courtName: 'Court 1', dateKey: '2029-06-20', time: '08:00 - 09:00', price: 50000 }],
+      addons: [],
+      total: 50000,
+      proofFileName: 'transfer.jpg'
+    };
+    for (const phone of ['08123456', '081234567890123', '08123456AB', '+6281234567890']) {
+      const invalidBooking = await fetch(`${base}/api/account/bookings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', cookie: customerCookie },
+        body: JSON.stringify({ ...bookingPayload, phone })
+      });
+      assert.equal(invalidBooking.status, 400);
+    }
     const bookingResponse = await fetch(`${base}/api/account/bookings`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', cookie: customerCookie },
-      body: JSON.stringify({
-        name: 'Ayu Pratama',
-        phone: '+6281234567890',
-        email: 'ayu@example.id',
-        details: 'Court 1 · 08:00–09:00',
-        courtSlots: [{ courtId: 'court-1', courtName: 'Court 1', dateKey: '2029-06-20', time: '08:00 - 09:00', price: 50000 }],
-        addons: [],
-        total: 50000,
-        proofFileName: 'transfer.jpg'
-      })
+      body: JSON.stringify(bookingPayload)
     });
     assert.equal(bookingResponse.status, 201);
-    const savedBooking = (await bookingResponse.json()).booking;
+    const bookingResult = await bookingResponse.json();
+    assert.equal(bookingResult.emailSent, true);
+    assert.equal(sentMail.at(-1).to, 'ayu@example.id');
+    assert.match(sentMail.at(-1).subject, /Pesanan lapangan diterima/);
+    const savedBooking = bookingResult.booking;
     assert.match(savedBooking.id, /^BHUB-\d{4}-[A-F0-9]{8}$/);
 
     const historyResponse = await fetch(`${base}/api/account/history`, { headers: { cookie: customerCookie } });
@@ -233,7 +262,9 @@ test('tournament API persists registrations and protects administration', async 
       body: JSON.stringify(guestBookingInput)
     });
     assert.equal(guestBooking.status, 201);
-    assert.equal((await guestBooking.json()).booking.userId, null);
+    const guestBookingResult = await guestBooking.json();
+    assert.equal(guestBookingResult.booking.userId, null);
+    assert.equal(guestBookingResult.emailSent, true);
     const duplicateSlot = await fetch(`${base}/api/account/bookings`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -261,6 +292,70 @@ test('tournament API persists registrations and protects administration', async 
       body: JSON.stringify({ status: 'Disetujui', adminNote: 'Pembayaran diterima.' })
     });
     assert.equal((await duplicateConfirmation.json()).emailSent, false);
+
+    const rescheduledSlots = [{
+      courtId: 'court-2',
+      courtName: 'Court 2',
+      dateKey: '2029-06-21',
+      time: '10:00 - 11:00',
+      price: 60000
+    }];
+    const rescheduledBooking = await fetch(`${base}/api/admin/bookings/${encodeURIComponent(savedBooking.id)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({
+        status: 'LUNAS',
+        adminNote: 'Reschedule atas permintaan pelanggan.',
+        courtSlots: rescheduledSlots,
+        details: 'Court 2 (10:00 - 11:00 WIB)',
+      })
+    });
+    assert.equal(rescheduledBooking.status, 200);
+    assert.equal((await rescheduledBooking.json()).emailSent, true);
+    assert.equal(sentMail.at(-1).to, 'ayu@example.id');
+    assert.match(sentMail.at(-1).subject, /Perubahan jadwal booking/);
+    assert.match(sentMail.at(-1).text, /Jadwal sebelumnya:\nCourt 1: 20 Juni 2029/);
+    assert.match(sentMail.at(-1).text, /Jadwal baru:\nCourt 2: 21 Juni 2029, pukul 10:00 - 11:00 WIB/);
+    assert.match(sentMail.at(-1).html, /Jadwal sebelumnya/);
+    assert.match(sentMail.at(-1).html, /Jadwal baru/);
+    const rescheduledMailCount = sentMail.length;
+    const unchangedSchedule = await fetch(`${base}/api/admin/bookings/${encodeURIComponent(savedBooking.id)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({
+        status: 'LUNAS',
+        adminNote: 'Catatan diperbarui tanpa mengubah jadwal.',
+        courtSlots: rescheduledSlots,
+        details: 'Court 2 (10:00 - 11:00 WIB)',
+      })
+    });
+    assert.equal(unchangedSchedule.status, 200);
+    assert.equal((await unchangedSchedule.json()).emailSent, false);
+    assert.equal(sentMail.length, rescheduledMailCount);
+    failNextAdminMail = true;
+    const rescheduledWithMailFailure = await fetch(`${base}/api/admin/bookings/${encodeURIComponent(savedBooking.id)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({
+        status: 'LUNAS',
+        adminNote: 'Perubahan jadwal kedua.',
+        courtSlots: [{
+          courtId: 'court-3',
+          courtName: 'Court 3',
+          dateKey: '2029-06-22',
+          time: '11:00 - 12:00',
+          price: 60000
+        }],
+        details: 'Court 3 (11:00 - 12:00 WIB)',
+      })
+    });
+    assert.equal(rescheduledWithMailFailure.status, 200);
+    const mailFailureResult = await rescheduledWithMailFailure.json();
+    assert.equal(mailFailureResult.emailSent, false);
+    assert.match(mailFailureResult.notificationError, /email pemberitahuan gagal dikirim/i);
+    const bookingAfterReschedule = await fetch(`${base}/api/admin/bookings`, { headers: { cookie } })
+      .then(response => response.json());
+    assert.equal(bookingAfterReschedule.bookings.find(booking => booking.id === savedBooking.id).courtSlots[0].courtId, 'court-3');
 
     const forgot = await fetch(`${base}/api/account/password/forgot`, {
       method: 'POST',

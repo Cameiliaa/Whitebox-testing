@@ -322,7 +322,11 @@
     if (edit) return openTournamentEditor(edit.dataset.editTournament);
     const remove = event.target.closest('[data-delete-tournament]');
     if (remove) {
-      if (!window.confirm('Hapus turnamen ini? Turnamen yang memiliki pendaftar tidak dapat dihapus.')) return;
+      if (!await window.confirmDialog('Turnamen akan dihapus. Turnamen yang memiliki pendaftar tidak dapat dihapus.', {
+        title: 'Hapus turnamen?',
+        confirmLabel: 'Hapus turnamen',
+        destructive: true,
+      })) return;
       try {
         await request(`/tournaments/${encodeURIComponent(remove.dataset.deleteTournament)}`, { method: 'DELETE' });
         showToast('Turnamen berhasil dihapus.', 'success');

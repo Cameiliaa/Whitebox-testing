@@ -50,11 +50,16 @@ async function handleCheckoutSubmit(e) {
   e.preventDefault();
 
   const name = document.getElementById('cust-name').value.trim();
-  const phone = document.getElementById('cust-phone').value.trim();
+  const phoneInput = document.getElementById('cust-phone').value;
+  const phone = phoneInput.trim();
   const email = document.getElementById('cust-email').value.trim();
 
   if (!name || !phone || !email) {
     showToast('Mohon lengkapi Nama, WhatsApp, dan ALAMAT EMAIL Anda!', 'error');
+    return;
+  }
+  if (!isValidIndonesianBookingPhone(phoneInput)) {
+    showToast('Nomor WhatsApp harus terdiri dari 9–14 digit angka tanpa +62.', 'error');
     return;
   }
 
@@ -116,6 +121,8 @@ async function handleCheckoutSubmit(e) {
     }
   };
 
+  let bookingEmailSent = false;
+  let bookingEmailError = '';
   try {
     const response = await fetch('/api/account/bookings', {
       method: 'POST',
@@ -134,6 +141,8 @@ async function handleCheckoutSubmit(e) {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.booking) throw new Error(result.error || 'Pesanan tidak dapat disimpan. Coba lagi.');
+    bookingEmailSent = result.emailSent === true;
+    bookingEmailError = result.notificationError || '';
     Object.assign(newBooking, result.booking);
   } catch (error) {
     showToast(error.message, 'error');
@@ -166,5 +175,7 @@ async function handleCheckoutSubmit(e) {
   closeCheckoutModal();
   openTicketModalForBooking(newBooking);
 
-  showToast('Pesanan berhasil dibuat! E-tiket telah terbit.', 'success');
+  showToast(bookingEmailSent
+    ? `Pesanan tersimpan dan tanda terima dikirim ke ${newBooking.email}.`
+    : `${bookingEmailError || 'Pesanan berhasil dibuat, tetapi email tanda terima gagal dikirim.'} Periksa inbox dan folder spam.`, bookingEmailSent ? 'success' : 'error');
 }

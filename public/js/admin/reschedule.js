@@ -119,8 +119,9 @@ async function saveRescheduleForm(e) {
 
   const newDetails = `${courtObj.name} (${newHour} - ${dateObj.label})`;
   const newNote = (b.adminNote ? b.adminNote + ' | ' : '') + `Rescheduled ke ${dateObj.label} ${newHour} (Alasan: ${reason})`;
+  let notification;
   try {
-    await persistAdminBookingStatus(b, b.status, newNote, { courtSlots: newSlots, details: newDetails });
+    notification = await persistAdminBookingStatus(b, b.status, newNote, { courtSlots: newSlots, details: newDetails });
   } catch (error) {
     showToast(error.message, 'error');
     return;
@@ -151,5 +152,11 @@ async function saveRescheduleForm(e) {
   renderAdminScheduleMatrix();
   renderScheduleGrid();
 
-  showToast(`Jadwal ${b.name} berhasil di-reschedule ke ${dateObj.label} ${newHour}!`, 'success');
+  if (notification.emailSent) {
+    showToast(`Jadwal ${b.name} diperbarui. Email pemberitahuan dikirim ke ${b.email}.`, 'success');
+  } else if (notification.notificationError) {
+    showToast(`Jadwal berhasil diperbarui, tetapi email tidak terkirim: ${notification.notificationError}`, 'error');
+  } else {
+    showToast(`Jadwal ${b.name} berhasil diperbarui ke ${dateObj.label} ${newHour}.`, 'success');
+  }
 }

@@ -28,17 +28,25 @@ Edit file sesuai fitur di atas. HTML menggunakan event handler seperti `onclick`
 
 Gunakan Node.js 22.13 atau yang lebih baru untuk dukungan `node:sqlite`. Jalankan `npm.cmd run build` kemudian `npm.cmd run test:auth` untuk memeriksa hasil build, API akun/turnamen, dan proteksi admin. Perintah menjalankan web tetap `npm.cmd run dev`.
 
+Untuk produksi: jalankan `npm run build`, lalu `npm start` (server mendengarkan pada `PORT` atau port 3000). Perintah `start` menjalankan Express untuk API dan menyajikan hasil build. Di platform deploy, gunakan Node.js 22.13+ dan disk persisten yang dipasang pada folder `server/data`; tanpa disk persisten, SQLite dapat hilang saat instance diganti. Set environment secrets yang sama seperti `.env.local`, termasuk `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `OWNER_EMAIL`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `APP_PUBLIC_URL`, `ADMIN_COOKIE_SECURE=true`, dan `APP_COOKIE_SECURE=true` untuk HTTPS.
+
 ## Menyiapkan akun admin
 
 1. Jalankan `npm.cmd install`.
-2. Jalankan `npm.cmd run admin:setup`, lalu isi username dan password (minimal 12 karakter). Input password disembunyikan.
+2. Jalankan `npm.cmd run admin:setup`, lalu isi username owner, email owner (default `badmintonhub01@gmail.com`), dan password (minimal 12 karakter). Input password disembunyikan.
 3. Jalankan atau restart `npm.cmd run dev`, lalu buka http://localhost:3000.
 4. Klik logo **BadmintonHub di header 5 kali dalam 2,5 detik** untuk membuka login.
 5. Gunakan **Keluar Admin** untuk mengakhiri sesi.
 
-Kredensial tersimpan di `.env.local` yang diabaikan Git. Untuk mengganti password, ulangi setup dan restart server. Sesi memakai cookie HttpOnly, berlaku 8 jam, dan hilang ketika server restart. Lima percobaan gagal dibatasi selama 15 menit per alamat IP.
+Kredensial tersimpan di `.env.local` yang diabaikan Git. Untuk mengganti username/password, ulangi setup dan restart server. Untuk mengganti email owner saja, ubah `OWNER_EMAIL` di `.env.local` tanpa mengubah `ADMIN_USERNAME` atau `ADMIN_PASSWORD_HASH`, lalu restart server. Owner dapat login memakai username atau email owner. Sesi memakai cookie HttpOnly, berlaku 8 jam, dan hilang ketika server restart. Lima percobaan gagal dibatasi selama 15 menit per alamat IP.
 
-Panel admin diberikan oleh server hanya setelah login. Data turnamen dan pendaftar disimpan persisten di `server/data/tournaments.sqlite`; API untuk membuat, mengubah, menghapus, dan memeriksa pendaftar memerlukan sesi admin. Pendaftar menerima kode untuk memeriksa status pendaftaran dan pembayaran. Unggah poster dan bukti pembayaran menerima JPG, PNG, atau WebP hingga 5 MB. Cadangkan file SQLite bersama prosedur backup server yang berlaku.
+Calon admin dapat memilih **Daftar** dari modal login admin (buka dengan klik logo 5 kali). Permintaan harus dikirim ke email owner dan akun baru hanya dapat login setelah disetujui. Email persetujuan memakai tautan satu kali yang berlaku 48 jam; pemilik email harus membuka tautan lalu memilih **Setujui** atau **Tolak**. Atur `OWNER_EMAIL`, `SMTP_USER`, `SMTP_PASS` (Gmail App Password), `SMTP_FROM`, dan `APP_PUBLIC_URL` di `.env.local`. `APP_PUBLIC_URL` harus mengarah ke alamat aplikasi yang dapat dibuka owner; untuk link yang benar-benar dikirim dari Gmail owner, SMTP harus dikonfigurasi dengan akun Gmail owner itu. Jangan bagikan atau commit rahasia SMTP.
+
+Admin yang sudah disetujui dapat memilih **Lupa password?** pada modal login dan meminta tautan reset ke email yang terdaftar. Tautan hanya berlaku 15 menit dan hanya dapat dipakai sekali; setelah password diubah, semua sesi admin akun tersebut dicabut. Email reset menggunakan konfigurasi SMTP dan `APP_PUBLIC_URL` yang sama dengan email lainnya. Untuk pengujian lokal, `APP_PUBLIC_URL` boleh memakai localhost atau IP privat dengan HTTP; di produksi wajib HTTPS. Form reset selalu memberi jawaban umum agar keberadaan alamat email tidak dapat ditebak. Fitur ini hanya untuk admin terdaftar: password Owner berasal dari `.env.local` dan dapat diganti melalui `npm.cmd run admin:setup`, lalu server harus dijalankan ulang.
+
+Panel admin diberikan oleh server hanya setelah login. Data lapangan, jam operasional, produk, fasilitas, pemesanan, akun, turnamen, dan pendaftar disimpan persisten di `server/data/tournaments.sqlite`; perubahan konfigurasi venue dilakukan melalui API yang memerlukan sesi admin. Pengunjung membaca konfigurasi serta ketersediaan slot dari API server. Ketersediaan slot berasal dari pemesanan yang tersimpan; perubahan status ditolak/dibatalkan membebaskan slot. Pendaftar turnamen menerima kode untuk memeriksa status pendaftaran dan pembayaran. Unggah poster dan bukti pembayaran turnamen menerima JPG, PNG, atau WebP hingga 5 MB. Cadangkan file SQLite bersama prosedur backup server yang berlaku.
+
+Data sementara seperti isi keranjang dan formulir yang belum dikirim tidak disimpan. Pada versi ini bukti pembayaran booking lapangan berupa nama file, bukan berkas gambar yang diarsipkan; bukti pembayaran turnamen disimpan sebagai data gambar di SQLite.
 
 ## Akun peserta dan email
 

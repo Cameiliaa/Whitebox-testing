@@ -8,10 +8,14 @@
 
   function addModal() {
     if (document.getElementById(modalId)) return;
-    document.body.insertAdjacentHTML('beforeend', `<div id="${modalId}" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="customer-account-title">
-      <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-5 py-4 backdrop-blur"><h2 id="customer-account-title" class="text-lg font-extrabold text-slate-900">Akun Peserta</h2><button type="button" data-customer-close class="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Tutup">✕</button></div>
-        <div id="customer-account-content" class="p-5 sm:p-7"></div>
+    document.body.insertAdjacentHTML('beforeend', `<div id="${modalId}" class="fixed inset-0 z-[90] hidden items-center justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="customer-account-title">
+      <div class="my-auto max-h-[94vh] w-full max-w-[460px] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+        <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5">
+          <img src="/images/badminton-hub-logo.png" alt="Badminton Hub - Badminton & Events" class="h-12 w-32 object-cover object-center">
+          <h2 id="customer-account-title" class="sr-only">Akun Peserta</h2>
+          <button type="button" data-customer-close class="rounded-md px-2 py-1 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Tutup">×</button>
+        </div>
+        <div id="customer-account-content" class="px-5 py-6 sm:px-7 sm:py-7"></div>
       </div>
     </div>`);
     const modal = document.getElementById(modalId);
@@ -57,36 +61,47 @@
   function renderForm(mode = 'login', message = '', resetToken = '') {
     addModal();
     const content = document.getElementById('customer-account-content');
-    const common = '<p id="customer-account-error" class="mb-4 hidden rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700" role="alert"></p>';
+    const common = '<p id="customer-account-error" class="hidden rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700" role="alert" aria-live="polite"></p>';
+    const inputClass = 'mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15';
+    const labelClass = 'block text-sm font-semibold text-slate-700';
+    const buttonClass = 'w-full rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60';
     let body;
     if (mode === 'register') {
-      body = `<p class="mb-5 text-sm text-slate-600">Daftar akun untuk mengelola pendaftaran turnamen dan melihat riwayat.</p>
-        <form class="space-y-4" data-customer-form="register">
-          <label class="block text-xs font-bold text-slate-700">Nama lengkap<input name="fullName" required minlength="2" maxlength="120" autocomplete="name" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
-          <label class="block text-xs font-bold text-slate-700">Nomor WhatsApp<input name="whatsapp" required maxlength="20" pattern="[+]?[0-9 ()\\-]{8,20}" autocomplete="tel" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
-          <label class="block text-xs font-bold text-slate-700">Email<input name="email" type="email" required maxlength="254" autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
-          <label class="block text-xs font-bold text-slate-700">Password (minimal 12 karakter)<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
-          ${common}<button class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700">Buat Akun</button>
-        </form><p class="mt-4 text-center text-sm text-slate-600">Sudah punya akun? <button data-customer-mode="login" class="font-bold text-emerald-700">Login</button></p>`;
+      body = `<h2 class="text-xl font-bold text-slate-900">Buat akun peserta</h2>
+        <p class="mt-1 text-sm leading-relaxed text-slate-500">Daftarkan akun untuk mengikuti turnamen dan melihat riwayat pemesanan.</p>
+        <form class="mt-5 space-y-4" data-customer-form="register">
+          <label class="${labelClass}">Nama lengkap<input name="fullName" required minlength="2" maxlength="120" autocomplete="name" placeholder="Nama sesuai identitas" class="${inputClass}"></label>
+          <label class="${labelClass}">Nomor WhatsApp<input name="whatsapp" type="tel" required maxlength="20" pattern="[+]?[0-9 ()\\-]{8,20}" autocomplete="tel" placeholder="Contoh: 081234567890" class="${inputClass}"></label>
+          <label class="${labelClass}">Email aktif<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="nama@email.com" class="${inputClass}"></label>
+          <label class="${labelClass}">Password <span class="font-normal text-slate-500">(minimal 12 karakter)</span><input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password" placeholder="Buat password" class="${inputClass}"></label>
+          <p class="flex items-start gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
+            <i data-lucide="mail-check" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-800"></i>
+            <span>Link verifikasi akan dikirim ke email Anda. Akun dapat digunakan setelah email terverifikasi.</span>
+          </p>
+          ${common}<button type="submit" class="${buttonClass}">Buat akun</button>
+        </form><p class="mt-5 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">Sudah punya akun? <button type="button" data-customer-mode="login" class="font-semibold text-emerald-800 hover:text-emerald-950 hover:underline">Masuk</button></p>`;
     } else if (mode === 'forgot') {
-      body = `<p class="mb-5 text-sm text-slate-600">Masukkan email akun. Jika terdaftar, tautan reset akan dikirim ke email tersebut.</p>
-        <form class="space-y-4" data-customer-form="forgot"><label class="block text-xs font-bold text-slate-700">Email<input name="email" type="email" required maxlength="254" autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
-          ${common}<button class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white">Kirim Tautan Reset</button>
-        </form><button data-customer-mode="login" class="mt-4 text-sm font-bold text-emerald-700">Kembali ke login</button>`;
+      body = `<h2 class="text-xl font-bold text-slate-900">Lupa password?</h2>
+        <p class="mt-1 text-sm text-slate-500">Masukkan email akun. Jika terdaftar, tautan reset akan dikirim ke email tersebut.</p>
+        <form class="mt-5 space-y-4" data-customer-form="forgot"><label class="${labelClass}">Email<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="nama@email.com" class="${inputClass}"></label>
+          ${common}<button type="submit" class="${buttonClass}">Kirim tautan reset</button>
+        </form><button type="button" data-customer-mode="login" class="mt-5 text-sm font-semibold text-emerald-800 hover:underline">Kembali ke login</button>`;
     } else if (mode === 'reset') {
-      body = `<p class="mb-5 text-sm text-slate-600">Buat password baru minimal 12 karakter. Tautan reset hanya dapat digunakan sekali.</p>
-        <form class="space-y-4" data-customer-form="reset"><input name="token" type="hidden" value="${escapeHtml(resetToken)}">
-          <label class="block text-xs font-bold text-slate-700">Password baru<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
-          ${common}<button class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white">Simpan Password Baru</button>
+      body = `<h2 class="text-xl font-bold text-slate-900">Buat password baru</h2>
+        <p class="mt-1 text-sm text-slate-500">Gunakan minimal 12 karakter. Tautan reset hanya dapat digunakan sekali.</p>
+        <form class="mt-5 space-y-4" data-customer-form="reset"><input name="token" type="hidden" value="${escapeHtml(resetToken)}">
+          <label class="${labelClass}">Password baru<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password" placeholder="Password baru" class="${inputClass}"></label>
+          ${common}<button type="submit" class="${buttonClass}">Simpan password baru</button>
         </form>`;
     } else {
-      body = `<p class="mb-5 text-sm text-slate-600">Login untuk mendaftar turnamen dan melihat riwayat akun.</p>
-        <form class="space-y-4" data-customer-form="login"><label class="block text-xs font-bold text-slate-700">Email<input name="email" type="email" required maxlength="254" autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
-          <label class="block text-xs font-bold text-slate-700">Password<input name="password" type="password" required maxlength="256" autocomplete="current-password" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
-          ${common}<button class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white">Login</button>
-        </form><div class="mt-4 flex justify-between gap-3 text-sm"><button data-customer-mode="forgot" class="font-semibold text-emerald-700">Lupa password?</button><button data-customer-mode="register" class="font-bold text-emerald-700">Daftar akun</button></div>`;
+      body = `<h2 class="text-xl font-bold text-slate-900">Login peserta</h2>
+        <p class="mt-1 text-sm text-slate-500">Masuk untuk mendaftar turnamen dan melihat riwayat akun.</p>
+        <form class="mt-5 space-y-4" data-customer-form="login"><label class="${labelClass}">Email<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="nama@email.com" class="${inputClass}"></label>
+          <label class="${labelClass}">Password<input name="password" type="password" required maxlength="256" autocomplete="current-password" placeholder="Password" class="${inputClass}"></label>
+          ${common}<button type="submit" class="${buttonClass}">Masuk</button>
+        </form><div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm"><button type="button" data-customer-mode="forgot" class="font-medium text-slate-600 hover:text-emerald-800 hover:underline">Lupa password?</button><button type="button" data-customer-mode="register" class="font-semibold text-emerald-800 hover:text-emerald-950 hover:underline">Buat akun peserta</button></div>`;
     }
-    content.innerHTML = `${message ? `<p class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">${escapeHtml(message)}</p>` : ''}${body}`;
+    content.innerHTML = `${message ? `<p class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-900" role="status" aria-live="polite">${escapeHtml(message)}</p>` : ''}${body}`;
     content.querySelector('input:not([type="hidden"])')?.focus();
     lucide.createIcons();
   }

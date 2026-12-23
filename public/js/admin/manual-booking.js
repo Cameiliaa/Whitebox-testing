@@ -153,8 +153,13 @@ function closeManualBookingModal() {
 async function saveManualBookingForm(e) {
   e.preventDefault();
   const value = id => document.getElementById(id).value.trim();
-  const name = value('manual-cust-name'), phone = value('manual-cust-phone');
+  const name = value('manual-cust-name');
+  const phoneInput = document.getElementById('manual-cust-phone').value;
+  const phone = phoneInput.trim();
   if (!name || !phone) return showToast('Mohon lengkapi nama dan WhatsApp!', 'error');
+  if (!isValidIndonesianBookingPhone(phoneInput)) {
+    return showToast('Nomor WhatsApp harus terdiri dari 9–14 digit angka tanpa +62.', 'error');
+  }
   let quote;
   try { quote = readManualBookingQuote(); }
   catch (error) { showToast(error.message, 'error'); updateManualBookingSummary(); return; }

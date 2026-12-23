@@ -1,6 +1,22 @@
 // Global Application State
+function createScheduleDates() {
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  return Array.from({ length: 7 }, (_, offset) => {
+    const date = new Date(today);
+    date.setDate(date.getDate() + offset);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return {
+      key,
+      label: new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }).format(date),
+      short: new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: '2-digit', month: 'short' }).format(date).toUpperCase().replaceAll('.', '')
+    };
+  });
+}
+
 const AppState = {
   currentRole: 'PENYEWA', // 'PENYEWA' or 'ADMIN'
+  adminRole: null,
   adminTab: 'bookings', // 'bookings', 'courts', 'products', 'facilities'
   selectedDateIndex: 0,
   adminSelectedDateIndex: 0,
@@ -12,15 +28,7 @@ const AppState = {
     '16:00 - 17:00', '17:00 - 18:00', '18:00 - 19:00', '19:00 - 20:00',
     '20:00 - 21:00', '21:00 - 22:00', '22:00 - 23:00'
   ],
-  dates: [
-    { key: '2026-09-28', label: 'Senin, 28 Sep', short: 'SEN 28 Sep' },
-    { key: '2026-09-29', label: 'Selasa, 29 Sep', short: 'SEL 29 Sep' },
-    { key: '2026-09-30', label: 'Rabu, 30 Sep', short: 'RAB 30 Sep' },
-    { key: '2026-10-01', label: 'Kamis, 1 Okt', short: 'KAM 1 Okt' },
-    { key: '2026-10-02', label: 'Jumat, 2 Okt', short: 'JUM 2 Okt' },
-    { key: '2026-10-03', label: 'Sabtu, 3 Okt', short: 'SAB 3 Okt' },
-    { key: '2026-10-04', label: 'Minggu, 4 Okt', short: 'MIN 4 Okt' },
-  ],
+  dates: createScheduleDates(),
   courts: [
     {
       id: 'court-1',
@@ -48,23 +56,7 @@ const AppState = {
     }
   ],
   // Booked slots registry by Date + Court + Time
-  bookedSlots: {
-    '2026-09-28': {
-      'court-1': ['19:00 - 20:00', '20:00 - 21:00'],
-      'court-2': ['19:00 - 20:00', '20:00 - 21:00'],
-      'court-3': ['16:00 - 17:00', '17:00 - 18:00']
-    },
-    '2026-09-29': {
-      'court-1': ['19:00 - 20:00', '20:00 - 21:00'],
-      'court-2': ['10:00 - 11:00'],
-      'court-3': []
-    },
-    '2026-09-30': {
-      'court-1': ['18:00 - 19:00'],
-      'court-2': [],
-      'court-3': []
-    }
-  },
+  bookedSlots: {},
   // Equipment Store Items
   products: [
     {
@@ -122,87 +114,46 @@ const AppState = {
   // Shopping Cart Items
   cart: [],
   // Admin verification queue
-  adminBookings: [
-    {
-      id: 'BHUB-2026-7731',
-      name: 'Rian Ardianto',
-      phone: '081299887766',
-      email: 'rian.ardianto@badmintonhub.id',
-      details: 'Court 1 VIP Indoor (19:00 - 21:00) · 2 Jam + 1 Raket Pro',
-      courtSlots: [
-        { courtId: 'court-1', courtName: 'Court 1 VIP Indoor', dateKey: '2026-09-28', dateLabel: 'Senin, 28 Sep', time: '19:00 - 20:00', price: 70000 },
-        { courtId: 'court-1', courtName: 'Court 1 VIP Indoor', dateKey: '2026-09-28', dateLabel: 'Senin, 28 Sep', time: '20:00 - 21:00', price: 70000 }
-      ],
-      addons: [{ name: 'Sewa Raket Pro', qty: 1, price: 15000 }],
-      total: 155000,
-      proofUploaded: true,
-      status: 'Menunggu Verifikasi',
-      adminNote: ''
-    },
-    {
-      id: 'BHUB-2026-8842',
-      name: 'Kevin Sanjaya',
-      phone: '081388776655',
-      email: 'kevin.s@gmail.com',
-      details: 'Court 2 Standard Indoor (19:00 - 21:00) · 2 Jam + 1 Slop Kok',
-      courtSlots: [
-        { courtId: 'court-2', courtName: 'Court 2 Standard Indoor', dateKey: '2026-09-28', dateLabel: 'Senin, 28 Sep', time: '19:00 - 20:00', price: 50000 },
-        { courtId: 'court-2', courtName: 'Court 2 Standard Indoor', dateKey: '2026-09-28', dateLabel: 'Senin, 28 Sep', time: '20:00 - 21:00', price: 50000 }
-      ],
-      addons: [{ name: 'Beli Shuttlecock (1 Slop)', qty: 1, price: 90000 }],
-      total: 180000,
-      proofUploaded: true,
-      status: 'LUNAS',
-      adminNote: 'QRIS match via BCA Livin.'
-    },
-    {
-      id: 'BHUB-2026-9120',
-      name: 'Siti Fadia',
-      phone: '081122334455',
-      email: 'fadia.silva@yahoo.com',
-      details: 'Court 3 Training Indoor (16:00 - 18:00) · 2 Jam',
-      courtSlots: [
-        { courtId: 'court-3', courtName: 'Court 3 Training Indoor', dateKey: '2026-09-28', dateLabel: 'Senin, 28 Sep', time: '16:00 - 17:00', price: 45000 },
-        { courtId: 'court-3', courtName: 'Court 3 Training Indoor', dateKey: '2026-09-28', dateLabel: 'Senin, 28 Sep', time: '17:00 - 18:00', price: 45000 }
-      ],
-      addons: [],
-      total: 81000,
-      proofUploaded: true,
-      status: 'Menunggu Verifikasi',
-      adminNote: ''
-    },
-    {
-      id: 'BHUB-2026-1044',
-      name: 'Anthony Ginting',
-      phone: '081234567890',
-      email: 'ginting@badmintonhub.id',
-      details: 'Court 1 VIP Indoor (19:00 - 21:00) · 2 Jam',
-      courtSlots: [
-        { courtId: 'court-1', courtName: 'Court 1 VIP Indoor', dateKey: '2026-09-29', dateLabel: 'Selasa, 29 Sep', time: '19:00 - 20:00', price: 70000 },
-        { courtId: 'court-1', courtName: 'Court 1 VIP Indoor', dateKey: '2026-09-29', dateLabel: 'Selasa, 29 Sep', time: '20:00 - 21:00', price: 70000 }
-      ],
-      addons: [],
-      total: 140000,
-      proofUploaded: true,
-      status: 'LUNAS',
-      adminNote: 'Booking Manual Walk-in Cash.'
-    },
-    {
-      id: 'BHUB-2026-2055',
-      name: 'Jonatan Christie',
-      phone: '081398765432',
-      email: 'jojo@badmintonhub.id',
-      details: 'Court 2 Standard Indoor (10:00 - 11:00) · 1 Jam',
-      courtSlots: [
-        { courtId: 'court-2', courtName: 'Court 2 Standard Indoor', dateKey: '2026-09-29', dateLabel: 'Selasa, 29 Sep', time: '10:00 - 11:00', price: 50000 }
-      ],
-      addons: [],
-      total: 50000,
-      proofUploaded: true,
-      status: 'LUNAS',
-      adminNote: 'Reservasi WhatsApp.'
-    }
-  ],
-  uploadedProofData: 'simulated_payment_proof.jpg'
+  adminBookings: [],
+  uploadedProofData: ''
 };
 
+function applyVenueData(data) {
+  for (const key of ['courts', 'products', 'facilities', 'hours', 'dates']) {
+    if (!Array.isArray(data[key])) throw new Error(`Data ${key} dari server tidak valid.`);
+  }
+  if (!data.bookedSlots || typeof data.bookedSlots !== 'object' || Array.isArray(data.bookedSlots)) {
+    throw new Error('Data ketersediaan jadwal dari server tidak valid.');
+  }
+  Object.assign(AppState, {
+    courts: data.courts,
+    products: data.products,
+    facilities: data.facilities,
+    hours: data.hours,
+    dates: data.dates,
+    bookedSlots: data.bookedSlots
+  });
+  AppState.selectedDateIndex = Math.min(AppState.selectedDateIndex, Math.max(0, AppState.dates.length - 1));
+  return data;
+}
+
+async function loadVenueData(endpoint = '/api/venue') {
+  const response = await fetch(endpoint, { credentials: 'same-origin', cache: 'no-store' });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || `Server gagal memuat data (${response.status}).`);
+  return applyVenueData(result);
+}
+
+async function saveVenueCollection(collection, items) {
+  const response = await fetch(`/api/admin/venue/${collection}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || `Data ${collection} gagal disimpan.`);
+  if (!Array.isArray(result[collection])) throw new Error(`Server tidak mengembalikan data ${collection} yang valid.`);
+  AppState[collection] = result[collection];
+  return result[collection];
+}

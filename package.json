@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "admin:setup": "node scripts/admin-setup.mjs",
-    "test:auth": "node --test server/admin-auth.test.mjs server/admin-serving.test.mjs server/manual-booking.test.mjs server/tournaments.test.mjs",
+    "start": "node server/start.mjs",
+    "test:auth": "node --test server/admin-auth.test.mjs server/admin-serving.test.mjs server/manual-booking.test.mjs server/tournaments.test.mjs server/venue.test.mjs",
     "dev": "node ./node_modules/vite/bin/vite.js --port=3000 --strictPort --host=0.0.0.0",
     "build": "node ./node_modules/vite/bin/vite.js build",
     "preview": "node ./node_modules/vite/bin/vite.js preview",
@@ -16,24 +17,25 @@
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
     "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "nodemailer": "^7.0.3",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "nodemailer": "^7.0.3",
-    "vite": "^8.3.0",
-    "express": "^4.21.2",
-    "dotenv": "^17.2.3",
-    "motion": "^12.23.24"
+    "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
+    "cypress": "^16.5.1",
     "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }

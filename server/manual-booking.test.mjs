@@ -8,6 +8,7 @@ function fixture() {
     hours: ['08:00 - 09:00', '09:00 - 10:00', '10:00 - 11:00', '12:00 - 13:00'],
     bookedSlots: {}, adminBookings: [], products: [{ id: 'racket', name: 'Raket', price: 15000 }, { id: 'ball', name: 'Shuttlecock', price: 90000 }] };
   const context = createContext({ AppState: state });
+  runInContext(readFileSync('public/js/utils.js', 'utf8'), context);
   runInContext(readFileSync('public/js/admin/manual-booking.js', 'utf8'), context);
   return { state, context };
 }
@@ -21,6 +22,68 @@ test('two hours and additional products produce one correctly priced order', () 
   assert.equal(quote.total, 220000);
   assert.equal(context.manualDurationLabel(['08:00 - 09:00', '09:00 - 10:00']), '2 jam');
   assert.equal(context.manualDurationLabel(['08:00 - 08:30']), '0,5 jam');
+});
+test('Indonesian booking phone accepts only 9 to 14 digits without a country prefix', () => {
+  const { context } = fixture();
+  const isValid = context.isValidIndonesianBookingPhone;
+  assert.equal(isValid('08123456'), false);
+  assert.equal(isValid('081234567'), true);
+  assert.equal(isValid('0812345678'), true);
+  assert.equal(isValid('081234567890'), true);
+  assert.equal(isValid('0812345678901'), true);
+  assert.equal(isValid('08123456789012'), true);
+  assert.equal(isValid('081234567890123'), false);
+  assert.equal(isValid('08123456AB'), false);
+  assert.equal(isValid('+6281234567890'), false);
+  assert.equal(isValid('08123 456789'), false);
+});
+test('phone validation explains the specific input error', () => {
+  const { context } = fixture();
+  const getError = context.getIndonesianBookingPhoneError;
+  assert.match(getError('08123456'), /kurang/);
+  assert.match(getError('081234567890123'), /terlalu panjang/);
+  assert.match(getError('081234 567'), /Spasi/);
+  assert.match(getError('08123456AB'), /Huruf/);
+  assert.match(getError('08123456+'), /Simbol/);
+  assert.equal(getError('081234567'), '');
+});
+test('invalid booking phone shows a red validation state until corrected', () => {
+  const { context } = fixture();
+  const classes = () => {
+    const values = new Set();
+    return {
+      values,
+      toggle(name, force) {
+        if (force) values.add(name);
+        else values.delete(name);
+      }
+    };
+  };
+  const error = { classList: classes(), textContent: '' };
+  const input = {
+    id: 'cust-phone',
+    value: '08123456',
+    attributes: {},
+    classList: classes(),
+    setAttribute(name, value) { this.attributes[name] = value; }
+  };
+  context.document = { getElementById: id => id === 'cust-phone-error' ? error : null };
+
+  assert.equal(context.updateBookingPhoneValidation(input), false);
+  assert.equal(input.attributes['aria-invalid'], 'true');
+  assert.equal(input.classList.values.has('border-red-500'), true);
+  assert.equal(error.classList.values.has('hidden'), false);
+  assert.match(error.textContent, /kurang/);
+
+  input.value = '081234 567';
+  assert.equal(context.updateBookingPhoneValidation(input), false);
+  assert.match(error.textContent, /Spasi/);
+
+  input.value = '081234567';
+  assert.equal(context.updateBookingPhoneValidation(input), true);
+  assert.equal(input.attributes['aria-invalid'], 'false');
+  assert.equal(input.classList.values.has('border-red-500'), false);
+  assert.equal(error.classList.values.has('hidden'), true);
 });
 test('save persists an admin booking before reserving every selected slot', async () => {
   const { state, context } = fixture();

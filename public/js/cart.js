@@ -141,12 +141,15 @@ function changeQty(index, delta) {
   updateCartUI();
 }
 
-function clearCart() {
-  if (confirm('Kosongkan semua pesanan di keranjang?')) {
+async function clearCart() {
+  if (await window.confirmDialog('Semua pesanan akan dihapus dari keranjang.', {
+    title: 'Kosongkan keranjang?',
+    confirmLabel: 'Kosongkan',
+    destructive: true,
+  })) {
     AppState.cart = [];
     updateCartUI();
     renderScheduleGrid();
     showToast('Keranjang telah dikosongkan.');
   }
 }
-

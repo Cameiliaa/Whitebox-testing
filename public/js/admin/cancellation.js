@@ -3,8 +3,12 @@ async function confirmCancelBooking(bookingId) {
   const b = AppState.adminBookings.find(item => item.id === bookingId);
   if (!b) return;
 
-  const reason = prompt(`Batalkan booking ${b.id} (${b.name})?\nSlot lapangan akan langsung kembali dibuka untuk penyewa lain.\n\nMasukkan alasan pembatalan:`, 'Permintaan pembatalan dari pelanggan');
-  if (reason === null) return; // user cancelled prompt
+  const reason = await window.promptDialog(
+    `Booking ${b.id} atas nama ${b.name} akan dibatalkan dan slotnya kembali tersedia.`,
+    'Permintaan pembatalan dari pelanggan',
+    { title: 'Alasan pembatalan', placeholder: 'Tuliskan alasan pembatalan' }
+  );
+  if (reason === null) return;
 
   const adminNote = (b.adminNote ? b.adminNote + ' | ' : '') + `Dibatalkan oleh Admin: ${reason || 'Permintaan pelanggan'}`;
   try {

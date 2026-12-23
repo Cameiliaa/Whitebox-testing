@@ -1,15 +1,89 @@
-  <div id="admin-login-modal" hidden role="dialog" aria-modal="true" aria-labelledby="admin-login-title" style="position:fixed;inset:0;z-index:100;background:#0f172acc;backdrop-filter:blur(6px);padding:24px;align-items:center;justify-content:center;">
-    <form id="admin-login-form" style="background:white;border-radius:24px;padding:32px;width:100%;max-width:400px;box-shadow:0 24px 70px #0003;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <h2 id="admin-login-title" style="font-size:24px;font-weight:800;color:#0f172a">Login Admin</h2>
-        <button type="button" id="admin-login-close" aria-label="Tutup login" style="padding:8px;font-size:24px">&times;</button>
+  <div id="admin-login-modal" hidden role="dialog" aria-modal="true" aria-labelledby="admin-login-title" class="fixed inset-0 z-[100] items-center justify-center overflow-y-auto bg-slate-900/60 p-4 sm:p-6">
+    <form id="admin-login-form" class="my-auto w-full max-w-[420px] rounded-xl border border-slate-200 bg-white shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <img src="/images/badminton-hub-logo.png" alt="Badminton Hub - Badminton & Events" class="h-12 w-32 object-contain object-left">
+        <button type="button" id="admin-login-close" aria-label="Tutup login" class="rounded-md px-2 py-1 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">&times;</button>
       </div>
-      <p style="color:#64748b;font-size:14px;margin-bottom:24px">Masuk untuk mengelola BadmintonHub.</p>
-      <label for="admin-username" style="display:block;font-weight:600;font-size:14px">Username</label>
-      <input id="admin-username" name="username" autocomplete="username" required maxlength="64" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:8px 0 16px" />
-      <label for="admin-password" style="display:block;font-weight:600;font-size:14px">Password</label>
-      <input id="admin-password" name="password" type="password" autocomplete="current-password" required maxlength="256" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:8px 0 16px" />
-      <p id="admin-login-error" role="alert" style="color:#b91c1c;font-size:13px;margin-bottom:12px"></p>
-      <button id="admin-login-submit" type="submit" style="width:100%;background:#059669;color:white;border-radius:12px;padding:12px;font-weight:700">Masuk</button>
+      <div class="px-6 py-6 sm:px-8">
+        <h2 id="admin-login-title" class="text-xl font-bold text-slate-900">Login administrator</h2>
+        <p class="mt-1 text-sm text-slate-500">Masuk menggunakan akun Badminton Hub Anda.</p>
+
+        <label for="admin-username" class="mb-1.5 mt-6 block text-sm font-semibold text-slate-700">Username atau email</label>
+        <input id="admin-username" name="username" autocomplete="username" required maxlength="64" placeholder="Username atau email" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15">
+        <label for="admin-password" class="mb-1.5 mt-4 block text-sm font-semibold text-slate-700">Password</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required maxlength="256" placeholder="Password" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15">
+        <p id="admin-login-error" role="alert" aria-live="polite" class="mt-3 min-h-5 text-sm text-red-700"></p>
+        <button id="admin-login-submit" type="submit" class="mt-2 w-full rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60">Masuk</button>
+        <button type="button" id="admin-show-forgot" class="mt-4 block w-full text-center text-sm font-medium text-emerald-800 hover:underline">Lupa password?</button>
+        <p class="mt-5 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
+          Belum memiliki akun admin?
+          <button type="button" id="admin-show-register" class="font-semibold text-emerald-800 hover:text-emerald-950 hover:underline">Ajukan pendaftaran</button>
+        </p>
+      </div>
+      <div class="border-t border-slate-200 bg-slate-50 px-6 py-3 text-center text-xs text-slate-500">
+        Akses khusus untuk administrator Badminton Hub
+      </div>
+    </form>
+
+    <form id="admin-forgot-form" hidden class="my-auto w-full max-w-[420px] rounded-xl border border-slate-200 bg-white shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <img src="/images/badminton-hub-logo.png" alt="Badminton Hub - Badminton & Events" class="h-12 w-32 object-contain object-left">
+        <button type="button" id="admin-forgot-close" aria-label="Tutup reset password" class="rounded-md px-2 py-1 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">&times;</button>
+      </div>
+      <div class="px-6 py-6 sm:px-8">
+        <h2 class="text-xl font-bold text-slate-900">Reset password admin</h2>
+        <p class="mt-1 text-sm leading-relaxed text-slate-500">Masukkan email yang terdaftar pada akun admin. Jika cocok, tautan reset akan dikirim dan berlaku selama 15 menit.</p>
+        <label for="admin-forgot-email" class="mb-1.5 mt-6 block text-sm font-semibold text-slate-700">Email admin</label>
+        <input id="admin-forgot-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="nama@email.com" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15">
+        <p id="admin-forgot-message" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm text-slate-600"></p>
+        <button id="admin-forgot-submit" type="submit" class="mt-2 w-full rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60">Kirim tautan reset</button>
+        <button type="button" id="admin-forgot-back" class="mt-4 block w-full text-center text-sm font-semibold text-emerald-800 hover:underline">Kembali ke login</button>
+        <p class="mt-5 border-t border-slate-100 pt-4 text-center text-xs leading-relaxed text-slate-500">Reset email hanya untuk akun admin yang disetujui. Untuk akun Owner, jalankan <span class="font-mono">npm run admin:setup</span> di server.</p>
+      </div>
+    </form>
+
+    <form id="admin-reset-form" hidden class="my-auto w-full max-w-[420px] rounded-xl border border-slate-200 bg-white shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <img src="/images/badminton-hub-logo.png" alt="Badminton Hub - Badminton & Events" class="h-12 w-32 object-contain object-left">
+        <button type="button" id="admin-reset-close" aria-label="Tutup form password baru" class="rounded-md px-2 py-1 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">&times;</button>
+      </div>
+      <div class="px-6 py-6 sm:px-8">
+        <h2 class="text-xl font-bold text-slate-900">Buat password baru</h2>
+        <p class="mt-1 text-sm leading-relaxed text-slate-500">Gunakan password minimal 12 karakter. Tautan reset hanya dapat digunakan satu kali.</p>
+        <input type="hidden" id="admin-reset-token" name="token">
+        <label for="admin-reset-password" class="mb-1.5 mt-6 block text-sm font-semibold text-slate-700">Password baru</label>
+        <input id="admin-reset-password" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="256" placeholder="Minimal 12 karakter" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15">
+        <label for="admin-reset-confirm" class="mb-1.5 mt-4 block text-sm font-semibold text-slate-700">Ulangi password baru</label>
+        <input id="admin-reset-confirm" name="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="256" placeholder="Ulangi password baru" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15">
+        <p id="admin-reset-message" role="alert" aria-live="polite" class="mt-3 min-h-5 text-sm text-red-700"></p>
+        <button id="admin-reset-submit" type="submit" class="mt-2 w-full rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60">Simpan password baru</button>
+        <button type="button" id="admin-reset-back" class="mt-4 block w-full text-center text-sm font-semibold text-emerald-800 hover:underline">Kembali ke login</button>
+      </div>
+    </form>
+
+    <form id="admin-register-form" hidden class="my-auto w-full max-w-[440px] rounded-xl border border-slate-200 bg-white shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <img src="/images/badminton-hub-logo.png" alt="Badminton Hub - Badminton & Events" class="h-12 w-32 object-contain object-left">
+        <button type="button" id="admin-register-close" aria-label="Tutup pendaftaran" class="rounded-md px-2 py-1 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">&times;</button>
+      </div>
+      <div class="max-h-[72vh] overflow-y-auto px-6 py-6 sm:px-8">
+        <h2 class="text-xl font-bold text-slate-900">Pendaftaran administrator</h2>
+        <p class="mt-1 text-sm leading-relaxed text-slate-500">Isi data dengan benar. Pengajuan akan ditinjau oleh owner sebelum akses diberikan.</p>
+
+        <label for="admin-register-name" class="mb-1.5 mt-5 block text-sm font-semibold text-slate-700">Nama lengkap</label>
+        <input id="admin-register-name" name="fullName" autocomplete="name" required minlength="2" maxlength="120" placeholder="Nama lengkap" class="w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15">
+        <label for="admin-register-username" class="mb-1.5 mt-4 block text-sm font-semibold text-slate-700">Username</label>
+        <input id="admin-register-username" name="username" autocomplete="username" required minlength="3" maxlength="64" pattern="[A-Za-z0-9_.-]+" placeholder="Pilih username" class="w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15">
+        <label for="admin-register-email" class="mb-1.5 mt-4 block text-sm font-semibold text-slate-700">Email aktif</label>
+        <input id="admin-register-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="nama@email.com" class="w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15">
+        <label for="admin-register-password" class="mb-1.5 mt-4 block text-sm font-semibold text-slate-700">Password <span class="font-normal text-slate-500">(minimal 12 karakter)</span></label>
+        <input id="admin-register-password" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="256" placeholder="Buat password" class="w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15">
+        <p id="admin-register-message" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm font-medium text-red-700"></p>
+        <button id="admin-register-submit" type="submit" class="mt-2 w-full rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60">Kirim pengajuan</button>
+        <p class="mt-5 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
+          Sudah memiliki akun?
+          <button type="button" id="admin-show-login" class="font-semibold text-emerald-800 hover:text-emerald-950 hover:underline">Kembali ke login</button>
+        </p>
+      </div>
     </form>
   </div>

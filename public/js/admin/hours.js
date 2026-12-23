@@ -33,7 +33,7 @@ function closeHourModal() {
   document.getElementById('hour-modal').classList.add('hidden');
 }
 
-function saveHourForm(e) {
+async function saveHourForm(e) {
   e.preventDefault();
   const start = document.getElementById('hour-start-val').value.trim();
   const end = document.getElementById('hour-end-val').value.trim();
@@ -49,33 +49,43 @@ function saveHourForm(e) {
     return;
   }
 
-  AppState.hours.push(slot);
-  AppState.hours.sort((a, b) => {
+  const nextHours = [...AppState.hours, slot].sort((a, b) => {
     const aStart = a.split(' - ')[0];
     const bStart = b.split(' - ')[0];
     return aStart.localeCompare(bStart);
   });
 
-  closeHourModal();
-  renderScheduleGrid();
-  renderAdminDashboard();
-  showToast(`Slot jam baru ${slot} berhasil ditambahkan ke semua lapangan!`, 'success');
+  try {
+    await saveVenueCollection('hours', nextHours);
+    closeHourModal();
+    renderScheduleGrid();
+    renderAdminDashboard();
+    showToast(`Slot jam baru ${slot} berhasil ditambahkan ke semua lapangan!`, 'success');
+  } catch (error) {
+    showToast(`Gagal menyimpan jam operasional: ${error.message}`, 'error');
+  }
 }
 
-function deleteHourSlot(slotTime) {
+async function deleteHourSlot(slotTime) {
   if (AppState.hours.length <= 1) {
     showToast('Minimal harus ada 1 slot jam operasional!', 'error');
     return;
   }
 
-  if (confirm(`Hapus slot jam ${slotTime} dari semua lapangan?`)) {
-    AppState.hours = AppState.hours.filter(h => h !== slotTime);
-    // Clean cart if slot was selected
-    AppState.cart = AppState.cart.filter(item => !(item.type === 'court' && item.time === slotTime));
-    updateCartUI();
-    renderScheduleGrid();
-    renderAdminDashboard();
-    showToast(`Slot jam ${slotTime} berhasil dihapus.`, 'info');
+  if (await window.confirmDialog(`Slot ${slotTime} akan dihapus dari semua lapangan.`, {
+    title: 'Hapus slot jam?',
+    confirmLabel: 'Hapus slot',
+    destructive: true,
+  })) {
+    try {
+      await saveVenueCollection('hours', AppState.hours.filter(h => h !== slotTime));
+      AppState.cart = AppState.cart.filter(item => !(item.type === 'court' && item.time === slotTime));
+      updateCartUI();
+      renderScheduleGrid();
+      renderAdminDashboard();
+      showToast(`Slot jam ${slotTime} berhasil dihapus.`, 'info');
+    } catch (error) {
+      showToast(`Gagal menghapus jam operasional: ${error.message}`, 'error');
+    }
   }
 }
-

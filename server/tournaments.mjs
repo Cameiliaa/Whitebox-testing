@@ -86,6 +86,35 @@ export function getTournamentDatabase(root = process.cwd(), databasePath) {
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS customer_sessions_expiry ON customer_sessions(expires_at);
+    CREATE TABLE IF NOT EXISTS admin_accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      full_name TEXT NOT NULL,
+      username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS admin_password_resets (
+      token_hash TEXT PRIMARY KEY,
+      admin_id INTEGER NOT NULL REFERENCES admin_accounts(id) ON DELETE CASCADE,
+      expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS admin_password_resets_expiry ON admin_password_resets(expires_at);
+    CREATE TABLE IF NOT EXISTS admin_registration_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      full_name TEXT NOT NULL,
+      username TEXT NOT NULL COLLATE NOCASE,
+      email TEXT NOT NULL COLLATE NOCASE,
+      password_hash TEXT NOT NULL,
+      approval_token_hash TEXT NOT NULL UNIQUE,
+      approval_expires_at INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL,
+      decided_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS admin_requests_pending
+      ON admin_registration_requests(status, approval_expires_at);
     CREATE TABLE IF NOT EXISTS court_bookings (
       id TEXT PRIMARY KEY,
       user_id INTEGER REFERENCES customer_users(id) ON DELETE SET NULL,
@@ -103,6 +132,39 @@ export function getTournamentDatabase(root = process.cwd(), databasePath) {
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS court_bookings_user ON court_bookings(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS venue_metadata (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS venue_courts (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL,
+      spec TEXT NOT NULL,
+      base_price INTEGER NOT NULL,
+      is_locked INTEGER NOT NULL DEFAULT 0,
+      sort_order INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS venue_products (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      price INTEGER NOT NULL,
+      unit TEXT NOT NULL,
+      description TEXT NOT NULL,
+      image TEXT NOT NULL,
+      sort_order INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS venue_facilities (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      icon TEXT NOT NULL,
+      sort_order INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS venue_hours (
+      slot TEXT PRIMARY KEY,
+      sort_order INTEGER NOT NULL
+    );
   `);
   if (!db.prepare('PRAGMA table_info(tournament_registrations)').all().some(column => column.name === 'user_id')) {
     db.exec('ALTER TABLE tournament_registrations ADD COLUMN user_id INTEGER REFERENCES customer_users(id) ON DELETE SET NULL');
@@ -113,8 +175,55 @@ export function getTournamentDatabase(root = process.cwd(), databasePath) {
   if (!db.prepare('PRAGMA table_info(tournament_registrations)').all().some(column => column.name === 'amount_paid')) {
     db.exec('ALTER TABLE tournament_registrations ADD COLUMN amount_paid INTEGER NOT NULL DEFAULT 0');
   }
+  seedVenueDefaults(db);
   databases.set(file, db);
   return db;
+}
+
+const DEFAULT_COURTS = [
+  { id: 'court-1', name: 'Court 1 VIP Indoor', type: 'VIP Tournament Edition', spec: 'Karpet Vinyl PBSI Li-Ning Hijau · Full AC & LED 800 Lux · Ruang Duduk VIP', basePrice: 70000, isLocked: false },
+  { id: 'court-2', name: 'Court 2 Standard Indoor', type: 'Standard Tournament', spec: 'Karpet Vinyl PBSI Yonex Hijau · Exhaust Blower Sirkulasi · LED 700 Lux', basePrice: 50000, isLocked: false },
+  { id: 'court-3', name: 'Court 3 Training Indoor', type: 'Training & Regular', spec: 'Karpet Vinyl PBSI Victor Hijau · Plafon Tinggi 12m · Pencahayaan Merata', basePrice: 45000, isLocked: false }
+];
+const DEFAULT_PRODUCTS = [
+  { id: 'prod-raket', name: 'Sewa Raket Pro', price: 15000, unit: 'unit / sesi', desc: 'High-end carbon graphite dengan senaran turnamen 28 lbs.', image: '/images/badminton_racket_pro_1790574262416.jpg' },
+  { id: 'prod-kok', name: 'Beli Shuttlecock (1 Slop)', price: 90000, unit: 'slop (isi 12 kok)', desc: 'Kok bulu angsa pilihan standar PBSI, laju stabil dan tahan banting.', image: '/images/shuttlecock_slop_1790574273437.jpg' },
+  { id: 'prod-air', name: 'Air Mineral 600ml', price: 5000, unit: 'botol dingin', desc: 'Air mineral dingin higienis untuk menjaga hidrasi selama tanding.', image: '/images/mineral_water_bottle_1790574285717.jpg' }
+];
+const DEFAULT_FACILITIES = [
+  { id: 'fac-1', title: 'LED High-Glare 800 Lux', desc: 'Pencahayaan terstandarisasi turnamen tanpa silau dari segala sudut lapangan, aman untuk smash tinggi.', icon: 'sun-medium' },
+  { id: 'fac-2', title: 'Shower Air Panas', desc: 'Kamar bilas bersih, terawat setiap jam, dilengkapi pemanas air dan loker penyimpanan berbobot.', icon: 'shower-head' },
+  { id: 'fac-3', title: 'Free High-Speed WiFi', desc: 'Koneksi internet serat optik 100 Mbps di seluruh area penonton, ruang tunggu ber-AC, dan kafetaria.', icon: 'wifi' },
+  { id: 'fac-4', title: 'Parkir Luas & Aman', desc: 'Area parkir sanggup menampung 40+ mobil dan 80 motor dengan pengawasan CCTV 24 jam dan petugas ramah.', icon: 'shield-check' }
+];
+const DEFAULT_HOURS = [
+  '08:00 - 09:00', '09:00 - 10:00', '10:00 - 11:00', '11:00 - 12:00',
+  '12:00 - 13:00', '13:00 - 14:00', '14:00 - 15:00', '15:00 - 16:00',
+  '16:00 - 17:00', '17:00 - 18:00', '18:00 - 19:00', '19:00 - 20:00',
+  '20:00 - 21:00', '21:00 - 22:00', '22:00 - 23:00'
+];
+
+function seedVenueDefaults(db) {
+  if (db.prepare("SELECT value FROM venue_metadata WHERE key='defaults_seeded'").get()) return;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const court = db.prepare(`INSERT INTO venue_courts (id, name, type, spec, base_price, is_locked, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    DEFAULT_COURTS.forEach((item, index) => court.run(item.id, item.name, item.type, item.spec, item.basePrice, 0, index));
+    const product = db.prepare(`INSERT INTO venue_products (id, name, price, unit, description, image, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    DEFAULT_PRODUCTS.forEach((item, index) => product.run(item.id, item.name, item.price, item.unit, item.desc, item.image, index));
+    const facility = db.prepare(`INSERT INTO venue_facilities (id, title, description, icon, sort_order)
+      VALUES (?, ?, ?, ?, ?)`);
+    DEFAULT_FACILITIES.forEach((item, index) => facility.run(item.id, item.title, item.desc, item.icon, index));
+    const hour = db.prepare('INSERT INTO venue_hours (slot, sort_order) VALUES (?, ?)');
+    DEFAULT_HOURS.forEach((slot, index) => hour.run(slot, index));
+    db.prepare("INSERT INTO venue_metadata (key, value) VALUES ('defaults_seeded', 'true')").run();
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 export function closeTournamentDatabase(databasePath) {
@@ -412,7 +521,9 @@ function adminOnly(isAdmin, handler) {
   };
 }
 
-export function createPublicTournamentApi({ root = process.cwd(), databasePath, getUser = () => null } = {}) {
+export function createPublicTournamentApi({
+  root = process.cwd(), databasePath, getUser = () => null, deliverEmail = createEmailSender()
+} = {}) {
   const router = express();
   router.disable('x-powered-by');
   const db = getTournamentDatabase(root, databasePath);
@@ -455,7 +566,7 @@ export function createPublicTournamentApi({ root = process.cwd(), databasePath, 
     return res.json({ tournament: publicTournament(row) });
   });
 
-  router.post('/:id/registrations', (req, res) => {
+  router.post('/:id/registrations', async (req, res) => {
     const user = getUser(req);
     if (!user) return sendError(res, 401, 'Login akun peserta diperlukan untuk mendaftar turnamen.');
     const row = rowById(db, req.params.id);
@@ -479,8 +590,25 @@ export function createPublicTournamentApi({ root = process.cwd(), databasePath, 
         registrant.proof ? 'Menunggu Verifikasi' : registrant.payableAmount ? 'Menunggu Pembayaran' : 'Tidak Diperlukan',
         'Menunggu Konfirmasi', registrant.payableAmount, registrant.amountPaid, createdAt,
       );
+      let emailSent = false;
+      const eventDate = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' })
+        .format(new Date(`${tournament.eventDate}T00:00:00+07:00`));
+      const registrationDetails = `Kode pendaftaran: ${code}\nTurnamen: ${tournament.name}\nKategori: ${registrant.category}\nJadwal: ${eventDate}, pukul ${tournament.startTime}–${tournament.endTime} WIB\nLokasi: ${tournament.location}\nStatus pendaftaran: Menunggu Konfirmasi\nStatus pembayaran: ${registrant.proof ? 'Menunggu Verifikasi' : registrant.payableAmount ? 'Menunggu Pembayaran' : 'Tidak Diperlukan'}\nBiaya: Rp${registrant.payableAmount.toLocaleString('id-ID')}`;
+      try {
+        await deliverEmail({
+          to: registrant.email,
+          subject: `Pendaftaran turnamen diterima: ${tournament.name}`,
+          text: `Halo ${registrant.name},\n\nPendaftaran turnamen Anda sudah kami terima. Panitia akan meninjau pendaftaran dan pembayaran Anda.\n\n${registrationDetails}`,
+          html: `<div style="font-family:Arial,sans-serif;color:#0f172a;line-height:1.5"><h2>Pendaftaran turnamen diterima</h2><p>Halo ${escapeEmailHtml(registrant.name)}, pendaftaran Anda sudah kami terima. Panitia akan meninjau pendaftaran dan pembayaran Anda.</p>${registrationDetails.split('\n').map(line => `<p style="margin:6px 0">${escapeEmailHtml(line)}</p>`).join('')}</div>`
+        });
+        emailSent = true;
+      } catch (error) {
+        console.error('Pendaftaran turnamen tersimpan, tetapi email tanda terima gagal dikirim:', error.message);
+      }
       return res.status(201).json({
-        success: true, code, registrationStatus: 'Menunggu Konfirmasi',
+        success: true, code, emailSent,
+        notificationError: emailSent ? undefined : 'Pendaftaran tersimpan, tetapi email tanda terima gagal dikirim.',
+        registrationStatus: 'Menunggu Konfirmasi',
         paymentStatus: registrant.proof ? 'Menunggu Verifikasi' : registrant.payableAmount ? 'Menunggu Pembayaran' : 'Tidak Diperlukan',
       });
     } catch (error) {

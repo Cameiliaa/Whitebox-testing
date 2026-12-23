@@ -136,8 +136,12 @@ async function executeAdminRejection() {
 
   let note = document.getElementById('verify-admin-note-input').value.trim();
   if (!note || note.includes('Pembayaran Lunas')) {
-    note = prompt('Masukkan alasan penolakan untuk pelanggan:', 'Bukti bayar tidak valid / nominal tidak sesuai.');
-    if (!note) {
+    note = await window.promptDialog(
+      'Alasan ini akan dicatat dan disampaikan kepada pelanggan.',
+      'Bukti bayar tidak valid / nominal tidak sesuai.',
+      { title: 'Alasan penolakan', placeholder: 'Masukkan alasan penolakan', required: true }
+    );
+    if (note === null || !note.trim()) {
       showToast('Penolakan dibatalkan (alasan penolakan wajib diisi).', 'error');
       return;
     }

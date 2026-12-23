@@ -96,30 +96,56 @@ function closeTicketModal() {
   document.getElementById('ticket-modal').classList.add('hidden');
 }
 
-// PDF Download via html2pdf with fallback to window.print()
-function downloadTicketPDF() {
-  const element = document.getElementById('printable-ticket-content');
+function printTicket() {
+  window.print();
+}
+
+async function downloadTicketPDF() {
+  const source = document.getElementById('printable-ticket-content');
   const bookingId = document.getElementById('ticket-booking-id').innerText || 'BHUB-PASS';
+  if (!source) {
+    showToast('Rincian tiket tidak ditemukan. Buka tiket kembali lalu coba lagi.', 'error');
+    return;
+  }
 
-  showToast('Menyiapkan file PDF tiket resmi...', 'info');
+  if (!window.html2pdf) {
+    showToast('Fitur PDF belum tersedia. Pada jendela cetak, pilih Simpan sebagai PDF.', 'error');
+    printTicket();
+    return;
+  }
 
-  if (window.html2pdf) {
-    const opt = {
+  const staging = document.createElement('div');
+  staging.setAttribute('aria-hidden', 'true');
+  staging.style.cssText = 'position:fixed;left:0;top:0;width:480px;z-index:-1;visibility:hidden;background:#fff;';
+  const printableCopy = source.cloneNode(true);
+  printableCopy.removeAttribute('id');
+  printableCopy.style.cssText = 'display:block;width:480px;max-width:none;height:auto;max-height:none;overflow:visible;position:static;transform:none;visibility:visible;background:#fff;color:#0f172a;';
+  staging.appendChild(printableCopy);
+  document.body.appendChild(staging);
+
+  showToast('Menyiapkan file PDF tiket…', 'info');
+  try {
+    await window.html2pdf().set({
       margin: [8, 8, 8, 8],
       filename: `Tiket-BadmintonHub-${bookingId}.pdf`,
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, logging: false },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
-
-    window.html2pdf().set(opt).from(element).save().then(() => {
-      showToast('Tiket PDF berhasil diunduh!', 'success');
-    }).catch(err => {
-      console.warn('html2pdf fallback to print dialog', err);
-      window.print();
-    });
-  } else {
-    window.print();
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        scrollX: 0,
+        scrollY: 0,
+      },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['css', 'legacy'] },
+    }).from(printableCopy).save();
+    showToast('Tiket PDF berhasil diunduh.', 'success');
+  } catch (error) {
+    console.error('Gagal membuat PDF tiket:', error);
+    showToast('PDF tidak dapat dibuat. Gunakan Cetak Tiket lalu pilih Simpan sebagai PDF.', 'error');
+    printTicket();
+  } finally {
+    staging.remove();
   }
 }
-

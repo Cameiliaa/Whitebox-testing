@@ -79,7 +79,7 @@ function setProductImagePreset(url) {
   document.getElementById('prod-form-image').value = url;
 }
 
-function saveProductForm(e) {
+async function saveProductForm(e) {
   e.preventDefault();
   const id = document.getElementById('prod-form-id').value;
   const name = document.getElementById('prod-form-name').value.trim();
@@ -93,35 +93,24 @@ function saveProductForm(e) {
     return;
   }
 
-  if (id) {
-    const prod = AppState.products.find(p => p.id === id);
-    if (prod) {
-      prod.name = name;
-      prod.price = price;
-      prod.unit = unit;
-      prod.desc = desc;
-      prod.image = image;
-      showToast(`Barang ${name} berhasil diperbarui dengan harga ${formatRp(price)}!`, 'success');
-    }
-  } else {
-    const newId = 'prod-' + Date.now();
-    AppState.products.push({
-      id: newId,
-      name: name,
-      price: price,
-      unit: unit,
-      desc: desc,
-      image: image
-    });
-    showToast(`Produk baru ${name} (${formatRp(price)}) berhasil ditambahkan ke katalog!`, 'success');
+  const nextProducts = AppState.products.map(product => product.id === id
+    ? { ...product, name, price, unit, desc, image }
+    : product);
+  if (!id) nextProducts.push({
+    id: `prod-${Date.now()}`, name, price, unit, desc, image
+  });
+  try {
+    await saveVenueCollection('products', nextProducts);
+    closeProductModal();
+    renderStoreProducts();
+    renderAdminDashboard();
+    showToast(`Barang ${name} berhasil disimpan dengan harga ${formatRp(price)}!`, 'success');
+  } catch (error) {
+    showToast(`Gagal menyimpan produk: ${error.message}`, 'error');
   }
-
-  closeProductModal();
-  renderStoreProducts();
-  renderAdminDashboard();
 }
 
-function deleteProduct(prodId) {
+async function deleteProduct(prodId) {
   if (AppState.products.length <= 1) {
     showToast('Minimal harus ada 1 barang dalam katalog!', 'error');
     return;
@@ -130,14 +119,20 @@ function deleteProduct(prodId) {
   const prod = AppState.products.find(p => p.id === prodId);
   if (!prod) return;
 
-  if (confirm(`Hapus ${prod.name} dari katalog toko arena?`)) {
-    AppState.products = AppState.products.filter(p => p.id !== prodId);
-    // Remove from cart if any
-    AppState.cart = AppState.cart.filter(item => item.productId !== prodId);
-    updateCartUI();
-    renderStoreProducts();
-    renderAdminDashboard();
-    showToast(`${prod.name} berhasil dihapus dari katalog.`, 'info');
+  if (await window.confirmDialog(`${prod.name} akan dihapus dari katalog.`, {
+    title: 'Hapus produk?',
+    confirmLabel: 'Hapus produk',
+    destructive: true,
+  })) {
+    try {
+      await saveVenueCollection('products', AppState.products.filter(p => p.id !== prodId));
+      AppState.cart = AppState.cart.filter(item => item.productId !== prodId);
+      updateCartUI();
+      renderStoreProducts();
+      renderAdminDashboard();
+      showToast(`${prod.name} berhasil dihapus dari katalog.`, 'info');
+    } catch (error) {
+      showToast(`Gagal menghapus produk: ${error.message}`, 'error');
+    }
   }
 }
-

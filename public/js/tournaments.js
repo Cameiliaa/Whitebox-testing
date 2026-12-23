@@ -241,7 +241,9 @@
         body: JSON.stringify(payload)
       });
       closeTournamentModal('tournament-registration-modal');
-      showToast('Pendaftaran berhasil dikirim.', 'success');
+      showToast(result.emailSent
+        ? `Pendaftaran tersimpan dan tanda terima dikirim ke ${payload.email}.`
+        : `${result.notificationError || 'Pendaftaran tersimpan, tetapi email tanda terima gagal dikirim.'} Periksa inbox dan folder spam.`, result.emailSent ? 'success' : 'error');
       openRegistrationStatus(result.code);
     } catch (error) {
       errorBox.textContent = error.message;

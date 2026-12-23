@@ -35,31 +35,242 @@ body {
   will-change: opacity, transform;
 }
 
+/* Keep every application dialog reachable, even when its content is taller than the viewport. */
+body > [role="dialog"],
+body > div[id$="-modal"] {
+  align-items: flex-start;
+  justify-content: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-bottom));
+  scroll-padding-block: 1rem;
+}
+
+body > [role="dialog"] > *,
+body > div[id$="-modal"] > * {
+  max-height: calc(100dvh - 2rem);
+  margin-block: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  box-shadow: 0 20px 45px rgb(15 23 42 / 18%);
+}
+
+body > [role="dialog"] > :is(form, div),
+body > div[id$="-modal"] > :is(form, div) {
+  scrollbar-gutter: stable;
+}
+
+body > div[id$="-modal"] > div > div:first-child.bg-slate-900 {
+  background: #fff;
+  border-bottom-color: #e2e8f0;
+}
+
+body > div[id$="-modal"] > div > div:first-child.bg-slate-900 h3 {
+  color: #0f172a;
+}
+
+body > div[id$="-modal"] > div > div:first-child.bg-slate-900 p {
+  color: #64748b;
+}
+
+body > div[id$="-modal"] > div > div:first-child.bg-slate-900 > button {
+  color: #64748b;
+}
+
+body > [role="dialog"] > * > :first-child.sticky,
+body > div[id$="-modal"] > * > :first-child.sticky {
+  top: 0;
+}
+
+#cart-drawer {
+  max-height: 100dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 40px rgb(15 23 42 / 16%);
+}
+
+#cart-items-container {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 640px) {
+  body > [role="dialog"],
+  body > div[id$="-modal"] {
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  body > [role="dialog"] > *,
+  body > div[id$="-modal"] > * {
+    max-height: calc(100dvh - 1.5rem);
+    border-radius: 0.875rem;
+  }
+
+  body > [role="dialog"] > form,
+  body > [role="dialog"] > div form,
+  body > div[id$="-modal"] > form,
+  body > div[id$="-modal"] > div form {
+    padding: 1rem;
+  }
+}
+
+.app-confirm-dialog {
+  width: min(100% - 2rem, 28rem);
+  max-height: min(90dvh, 42rem);
+  padding: 0;
+  overflow: auto;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 24px 60px rgb(15 23 42 / 24%);
+}
+
+.app-confirm-dialog::backdrop {
+  background: rgb(15 23 42 / 58%);
+  backdrop-filter: blur(2px);
+}
+
+.app-confirm-dialog__header {
+  padding: 1.25rem 1.5rem 0.75rem;
+}
+
+.app-confirm-dialog__body {
+  padding: 0 1.5rem 1.25rem;
+  color: #475569;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.app-confirm-dialog__body input {
+  display: block;
+  width: 100%;
+  margin-top: 0.875rem;
+  padding: 0.75rem 0.875rem;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.625rem;
+  background: #fff;
+  font: inherit;
+}
+
+.app-confirm-dialog__body input:focus {
+  border-color: #047857;
+  outline: 3px solid rgb(16 185 129 / 16%);
+}
+
+.app-confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  padding: 1rem 1.5rem 1.25rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.app-confirm-dialog__actions button {
+  min-height: 2.625rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.625rem;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-confirm-dialog__actions button[type="submit"] {
+  border-color: #047857;
+  background: #047857;
+  color: #fff;
+}
+
+.app-confirm-dialog__actions button[data-variant="danger"] {
+  border-color: #b91c1c;
+  background: #b91c1c;
+}
+
+.app-confirm-dialog__actions button:hover {
+  filter: brightness(0.96);
+}
+
+.app-confirm-dialog__actions button:focus-visible {
+  outline: 3px solid rgb(16 185 129 / 25%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .app-confirm-dialog__header {
+    padding: 1rem 1rem 0.625rem;
+  }
+
+  .app-confirm-dialog__body {
+    padding: 0 1rem 1rem;
+  }
+
+  .app-confirm-dialog__actions {
+    padding: 0.875rem 1rem 1rem;
+  }
+}
+
 /* Dedicated Print CSS for Digital Ticket */
 @media print {
-  body * {
-    visibility: hidden !important;
+  body {
+    display: block !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+  body > * {
+    display: none !important;
+  }
+  body > #ticket-modal {
+    position: static !important;
+    display: block !important;
+    inset: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+    visibility: visible !important;
+  }
+  #ticket-modal > div {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 480px !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+    transform: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    visibility: visible !important;
   }
   #printable-ticket-content, #printable-ticket-content * {
     visibility: visible !important;
   }
   #printable-ticket-content {
-    position: fixed !important;
-    left: 50% !important;
-    top: 20px !important;
-    transform: translateX(-50%) !important;
+    position: static !important;
     width: 100% !important;
     max-width: 480px !important;
-    margin: 0 auto !important;
-    padding: 24px !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
     background: #ffffff !important;
     color: #0f172a !important;
-    border: 2px dashed #059669 !important;
-    border-radius: 20px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 12px !important;
     box-shadow: none !important;
-    z-index: 999999 !important;
+    transform: none !important;
   }
   .no-print {
     display: none !important;
   }
+  @page { size: A4; margin: 12mm; }
 }

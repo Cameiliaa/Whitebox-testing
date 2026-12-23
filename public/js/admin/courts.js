@@ -99,7 +99,7 @@ function closeCourtModal() {
   document.getElementById('court-modal').classList.add('hidden');
 }
 
-function saveCourtForm(e) {
+async function saveCourtForm(e) {
   e.preventDefault();
   const id = document.getElementById('court-form-id').value;
   const name = document.getElementById('court-form-name').value.trim();
@@ -113,35 +113,24 @@ function saveCourtForm(e) {
     return;
   }
 
-  if (id) {
-    const court = AppState.courts.find(c => c.id === id);
-    if (court) {
-      court.name = name;
-      court.type = type;
-      court.spec = spec;
-      court.basePrice = price;
-      court.isLocked = isLocked;
-      showToast(`Data & harga ${name} berhasil diperbarui!`, 'success');
-    }
-  } else {
-    const newId = 'court-' + Date.now();
-    AppState.courts.push({
-      id: newId,
-      name: name,
-      type: type,
-      spec: spec,
-      basePrice: price,
-      isLocked: isLocked
-    });
-    showToast(`Lapangan baru ${name} dengan tarif ${formatRp(price)}/jam berhasil ditambahkan!`, 'success');
+  const nextCourts = AppState.courts.map(court => court.id === id
+    ? { ...court, name, type, spec, basePrice: price, isLocked }
+    : court);
+  if (!id) nextCourts.push({
+    id: `court-${Date.now()}`, name, type, spec, basePrice: price, isLocked
+  });
+  try {
+    await saveVenueCollection('courts', nextCourts);
+    closeCourtModal();
+    renderScheduleGrid();
+    renderAdminDashboard();
+    showToast(`Data & harga ${name} berhasil disimpan!`, 'success');
+  } catch (error) {
+    showToast(`Gagal menyimpan lapangan: ${error.message}`, 'error');
   }
-
-  closeCourtModal();
-  renderScheduleGrid();
-  renderAdminDashboard();
 }
 
-function deleteCourt(courtId) {
+async function deleteCourt(courtId) {
   if (AppState.courts.length <= 1) {
     showToast('Tidak bisa menghapus lapangan! Minimal harus ada 1 lapangan aktif.', 'error');
     return;
@@ -150,24 +139,37 @@ function deleteCourt(courtId) {
   const court = AppState.courts.find(c => c.id === courtId);
   if (!court) return;
 
-  if (confirm(`Yakin ingin menghapus ${court.name}? Semua slot jadwal lapangan ini akan dihapus.`)) {
-    AppState.courts = AppState.courts.filter(c => c.id !== courtId);
-    // Remove from cart if any
-    AppState.cart = AppState.cart.filter(item => item.courtId !== courtId);
-    updateCartUI();
-    renderScheduleGrid();
-    renderAdminDashboard();
-    showToast(`${court.name} berhasil dihapus dari sistem.`, 'info');
+  if (await window.confirmDialog(`Lapangan ${court.name} dan slot jadwalnya akan dihapus.`, {
+    title: 'Hapus lapangan?',
+    confirmLabel: 'Hapus lapangan',
+    destructive: true,
+  })) {
+    try {
+      await saveVenueCollection('courts', AppState.courts.filter(c => c.id !== courtId));
+      AppState.cart = AppState.cart.filter(item => item.courtId !== courtId);
+      updateCartUI();
+      renderScheduleGrid();
+      renderAdminDashboard();
+      showToast(`${court.name} berhasil dihapus dari sistem.`, 'info');
+    } catch (error) {
+      showToast(`Gagal menghapus lapangan: ${error.message}`, 'error');
+    }
   }
 }
 
-function toggleCourtLock(courtId) {
+async function toggleCourtLock(courtId) {
   const court = AppState.courts.find(c => c.id === courtId);
   if (court) {
-    court.isLocked = !court.isLocked;
-    showToast(`${court.name} sekarang ${court.isLocked ? 'TERKUNCI (MAINTENANCE)' : 'DIBUKA (SIAP MAIN)'}.`);
-    renderAdminDashboard();
-    renderScheduleGrid();
+    try {
+      await saveVenueCollection('courts', AppState.courts.map(item => item.id === courtId
+        ? { ...item, isLocked: !item.isLocked }
+        : item));
+      const updatedCourt = AppState.courts.find(item => item.id === courtId);
+      showToast(`${updatedCourt.name} sekarang ${updatedCourt.isLocked ? 'TERKUNCI (MAINTENANCE)' : 'DIBUKA (SIAP MAIN)'}.`);
+      renderAdminDashboard();
+      renderScheduleGrid();
+    } catch (error) {
+      showToast(`Gagal mengubah status lapangan: ${error.message}`, 'error');
+    }
   }
 }
-

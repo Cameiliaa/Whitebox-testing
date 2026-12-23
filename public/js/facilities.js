@@ -154,7 +154,7 @@ function closeFacilityModal() {
   document.getElementById('facility-modal').classList.add('hidden');
 }
 
-function saveFacilityForm(e) {
+async function saveFacilityForm(e) {
   e.preventDefault();
   const id = document.getElementById('fac-form-id').value;
   const title = document.getElementById('fac-form-title').value.trim();
@@ -166,31 +166,22 @@ function saveFacilityForm(e) {
     return;
   }
 
-  if (id) {
-    const fac = AppState.facilities.find(f => f.id === id);
-    if (fac) {
-      fac.title = title;
-      fac.desc = desc;
-      fac.icon = icon;
-      showToast(`Fasilitas "${title}" berhasil diperbarui!`, 'success');
-    }
-  } else {
-    const newId = 'fac-' + Date.now();
-    AppState.facilities.push({
-      id: newId,
-      title: title,
-      desc: desc,
-      icon: icon
-    });
-    showToast(`Fasilitas baru "${title}" berhasil ditambahkan!`, 'success');
+  const nextFacilities = AppState.facilities.map(facility => facility.id === id
+    ? { ...facility, title, desc, icon }
+    : facility);
+  if (!id) nextFacilities.push({ id: `fac-${Date.now()}`, title, desc, icon });
+  try {
+    await saveVenueCollection('facilities', nextFacilities);
+    closeFacilityModal();
+    renderFacilities();
+    renderAdminDashboard();
+    showToast(`Fasilitas "${title}" berhasil disimpan!`, 'success');
+  } catch (error) {
+    showToast(`Gagal menyimpan fasilitas: ${error.message}`, 'error');
   }
-
-  closeFacilityModal();
-  renderFacilities();
-  renderAdminDashboard();
 }
 
-function deleteFacility(facId) {
+async function deleteFacility(facId) {
   if (AppState.facilities.length <= 1) {
     showToast('Minimal harus ada 1 fasilitas arena!', 'error');
     return;
@@ -199,11 +190,18 @@ function deleteFacility(facId) {
   const fac = AppState.facilities.find(f => f.id === facId);
   if (!fac) return;
 
-  if (confirm(`Hapus fasilitas "${fac.title}" dari daftar fasilitas arena?`)) {
-    AppState.facilities = AppState.facilities.filter(f => f.id !== facId);
-    renderFacilities();
-    renderAdminDashboard();
-    showToast(`Fasilitas "${fac.title}" berhasil dihapus.`, 'info');
+  if (await window.confirmDialog(`Fasilitas ${fac.title} akan dihapus dari daftar arena.`, {
+    title: 'Hapus fasilitas?',
+    confirmLabel: 'Hapus fasilitas',
+    destructive: true,
+  })) {
+    try {
+      await saveVenueCollection('facilities', AppState.facilities.filter(f => f.id !== facId));
+      renderFacilities();
+      renderAdminDashboard();
+      showToast(`Fasilitas "${fac.title}" berhasil dihapus.`, 'info');
+    } catch (error) {
+      showToast(`Gagal menghapus fasilitas: ${error.message}`, 'error');
+    }
   }
 }
-
